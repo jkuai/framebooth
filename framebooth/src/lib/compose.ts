@@ -8,6 +8,7 @@ export interface ComposeOptions {
   width: number;
   height: number;
   frames: BoothFrame[];
+  backgroundPhoto: HTMLCanvasElement | null;
   hue: number;
   background: BackgroundId;
   outerFrame: OuterFrameId;
@@ -34,6 +35,7 @@ export function composePhoto(o: ComposeOptions): ComposeResult {
   grad.addColorStop(1, bg.stops[1]);
   cctx.fillStyle = grad;
   cctx.fillRect(0, 0, w, h);
+  if (o.backgroundPhoto) cctx.drawImage(o.backgroundPhoto, 0, 0, w, h);
 
   for (const f of o.frames) {
     if (!f.photo) continue;

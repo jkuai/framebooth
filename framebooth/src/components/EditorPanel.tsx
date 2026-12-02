@@ -7,9 +7,12 @@ interface Props {
   hue: number;
   background: BackgroundId;
   outerFrame: OuterFrameId;
+  backgroundPhotoEnabled: boolean;
   onHue: (hue: number) => void;
   onBackground: (id: BackgroundId) => void;
   onOuterFrame: (id: OuterFrameId) => void;
+  onBackgroundPhotoEnabled: (enabled: boolean) => void;
+  onRetakeBackground: () => void;
   onDownload: () => void;
   onReset: () => void;
 }
@@ -25,6 +28,13 @@ export function EditorPanel(p: Props) {
 
       <div className="editor__group">
         <span className="editor__label">Background</span>
+        <button
+          className="btn btn--small"
+          onClick={() => p.onBackgroundPhotoEnabled(!p.backgroundPhotoEnabled)}
+          aria-pressed={p.backgroundPhotoEnabled}
+        >
+          {p.backgroundPhotoEnabled ? 'Use color background' : 'Use camera photo background'}
+        </button>
         <div className="swatches">
           {BACKGROUNDS.map((b) => (
             <button
@@ -56,9 +66,10 @@ export function EditorPanel(p: Props) {
         </div>
       </div>
 
-      <p className="editor__tip">Tap a frame in the photo to retake it.</p>
+      <p className="editor__tip">Tap a frame in the photo to retake it, or retake the full-view background photo below.</p>
 
       <div className="editor__actions">
+        <button className="btn" onClick={p.onRetakeBackground}>Retake background photo</button>
         <button className="btn btn--primary" onClick={p.onDownload}>Download image</button>
         <button className="btn" onClick={p.onReset}>Start over</button>
       </div>

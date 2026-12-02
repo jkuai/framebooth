@@ -12,16 +12,17 @@ const BETWEEN_SHOTS_MS = 900;
 
 export function CaptureStage() {
   const { state, dispatch } = useBooth();
-  const { frames, retakeId } = state;
+  const { frames, retakeId, retakeBackground } = state;
   const videoRef = useRef<HTMLVideoElement>(null);
   const alive = useRef(true);
 
   // Order is fixed on mount: newest frame first, or just the one being retaken.
   const [targetIds] = useState(() =>
-    retakeId ? [retakeId] : [...frames].reverse().map((f) => f.id),
+    retakeId ? [retakeId] : retakeBackground ? [] : [...frames].reverse().map((f) => f.id),
   );
   const [activeId, setActiveId] = useState<string | null>(targetIds[0] ?? null);
   const [captured, setCaptured] = useState<string[]>([]);
+  const [capturingBackground, setCapturingBackground] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [running, setRunning] = useState(false);
@@ -35,6 +36,25 @@ export function CaptureStage() {
     const video = videoRef.current;
     if (!video || running) return;
     setRunning(true);
+
+    if (!retakeId) {
+      setCapturingBackground(true);
+      for (let n = COUNTDOWN_FROM; n >= 1; n--) {
+        setCount(n);
+        await sleep(900);
+        if (!alive.current) return;
+      }
+      setCount(null);
+      dispatch({
+        type: 'SET_BACKGROUND_PHOTO',
+        photo: snapFrame(video, { x: 0, y: 0, w: 1, h: 1 }),
+      });
+      setFlash(true);
+      setTimeout(() => setFlash(false), 160);
+      await sleep(BETWEEN_SHOTS_MS);
+      if (!alive.current) return;
+      setCapturingBackground(false);
+    }
 
     for (const id of targetIds) {
       setActiveId(id);
@@ -64,13 +84,20 @@ export function CaptureStage() {
     <section className="stage">
       <p className="stage__hint">
         {running
-          ? `Frame ${activeNumber} of ${frames.length}`
+          ? capturingBackground
+            ? 'Taking the background photo'
+            : `Frame ${activeNumber} of ${frames.length}`
           : retakeId
             ? 'Get ready to retake this frame.'
-            : `${targetIds.length} frames. We start with the one you drew last.`}
+            : retakeBackground
+              ? 'Get ready to retake the background photo.'
+              : `${targetIds.length} frames plus a full-view background photo.`}
       </p>
 
       <CameraView videoRef={videoRef}>
+        {capturingBackground && (
+          <FrameBox rect={{ x: 0, y: 0, w: 1, h: 1 }} variant="active" label="Background" />
+        )}
         {frames.map((f, i) => {
           const isActive = f.id === activeId;
           // The active frame stays live until its new photo has been taken.
@@ -92,9 +119,9 @@ export function CaptureStage() {
 
       {!running && (
         <div className="row">
-          {retakeId && <button className="btn" onClick={() => dispatch({ type: 'FINISH_CAPTURE' })}>Cancel</button>}
+          {(retakeId || retakeBackground) && <button className="btn" onClick={() => dispatch({ type: 'FINISH_CAPTURE' })}>Cancel</button>}
           <button className="btn btn--primary" onClick={run}>
-            {retakeId ? 'Retake photo' : 'Start the countdown'}
+            {retakeId || retakeBackground ? 'Retake photo' : 'Start the countdown'}
           </button>
         </div>
       )}
